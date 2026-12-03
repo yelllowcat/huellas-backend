@@ -1,0 +1,51 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum PetType {
+  LOST
+  ADOPTION
+}
+
+enum Species {
+  DOG
+  CAT
+  OTHER
+}
+
+model User {
+  id           String   @id @default(uuid())
+  fullName     String
+  email        String   @unique
+  phone        String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  pets         Pet[]
+
+  @@map("users")
+}
+
+model Pet {
+  id            String   @id @default(uuid())
+  name          String
+  species       Species
+  type          PetType
+  description   String
+  photoUrl      String
+  photoPublicId String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  userId        String
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([type])
+  @@index([userId])
+  @@index([createdAt(sort: Desc)])
+  @@map("pets")
+}

@@ -1,0 +1,18 @@
+# Dependencies
+/node_modules
+/dist
+/coverage
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+npm-debug.log*
+*.log
+
+# OS / IDE
+.DS_Store
+.vscode/
+.idea/

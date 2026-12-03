@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: huellas-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: huellas
+      POSTGRES_PASSWORD: huellas_dev_password
+      POSTGRES_DB: huellas
+    ports:
+      - "5438:5432"
+    volumes:
+      - huellas_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U huellas -d huellas"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  huellas_pgdata:
