@@ -42,6 +42,7 @@ export class PetsService {
     if (filters?.search) {
       where.OR = [
         { name: { contains: filters.search, mode: 'insensitive' } },
+        { location: { contains: filters.search, mode: 'insensitive' } },
         { description: { contains: filters.search, mode: 'insensitive' } },
         {
           user: {
@@ -98,6 +99,7 @@ export class PetsService {
           name: dto.name,
           species: dto.species,
           type: dto.type,
+          location: dto.location ?? null,
           description: dto.description,
           photoUrl: uploaded.secureUrl,
           photoPublicId: uploaded.publicId,

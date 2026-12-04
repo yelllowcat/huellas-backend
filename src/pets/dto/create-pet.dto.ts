@@ -1,6 +1,12 @@
 import { PetType, Species } from '@prisma/client';
 import { Transform } from 'class-transformer';
-import { IsEnum, IsNotEmpty, IsString, MaxLength } from 'class-validator';
+import {
+  IsEnum,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from 'class-validator';
 
 export class CreatePetDto {
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
@@ -24,6 +30,18 @@ export class CreatePetDto {
     message: 'El tipo de publicación debe ser LOST o ADOPTION.',
   })
   type!: PetType;
+
+  @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim().length > 0
+      ? value.trim()
+      : undefined,
+  )
+  @IsString()
+  @MaxLength(120, {
+    message: 'La zona o ubicación no puede superar 120 caracteres.',
+  })
+  location?: string;
 
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()

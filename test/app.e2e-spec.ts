@@ -137,6 +137,7 @@ describe('Huellas API (e2e)', () => {
       .field('name', 'Max')
       .field('species', 'DOG')
       .field('type', 'LOST')
+      .field('location', 'Col. Centro, Parque Morelos')
       .field('description', 'Se extravió cerca del Parque Morelos.')
       .attach('photo', fakeJpeg, {
         filename: 'max.jpg',
@@ -146,13 +147,14 @@ describe('Huellas API (e2e)', () => {
 
     expect(mockCloudinary.uploadImage).toHaveBeenCalledTimes(1);
     expect(res.body.photoUrl).toContain('res.cloudinary.com');
+    expect(res.body.location).toBe('Col. Centro, Parque Morelos');
     expect(res.body.user.phone).toBe(userA.phone);
     createdPetId = res.body.id;
   });
 
   it('GET /pets filters by type and returns detail & mine', async () => {
     const lost = await request(app.getHttpServer())
-      .get('/pets?type=LOST&species=DOG&search=Morelos')
+      .get('/pets?type=LOST&species=DOG&search=Centro')
       .expect(200);
     expect(lost.body.some((p: any) => p.id === createdPetId)).toBe(true);
 

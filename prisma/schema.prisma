@@ -36,6 +36,7 @@ model Pet {
   name          String
   species       Species
   type          PetType
+  location      String?
   description   String
   photoUrl      String
   photoPublicId String

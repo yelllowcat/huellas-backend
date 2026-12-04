@@ -33,6 +33,16 @@ export class UpdatePetDto {
   type?: PetType;
 
   @IsOptional()
+  @Transform(({ value }) =>
+    typeof value === 'string' && value.trim().length > 0
+      ? value.trim()
+      : undefined,
+  )
+  @IsString()
+  @MaxLength(120)
+  location?: string;
+
+  @IsOptional()
   @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty({ message: 'La descripción no puede estar vacía.' })
