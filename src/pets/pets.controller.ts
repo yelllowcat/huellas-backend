@@ -27,7 +27,7 @@ export class PetsController {
 
   @Get()
   findAll(@Query() query: FilterPetsDto) {
-    return this.petsService.findAll(query.type);
+    return this.petsService.findAll(query);
   }
 
   @UseGuards(JwtAuthGuard)

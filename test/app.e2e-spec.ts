@@ -152,9 +152,14 @@ describe('Huellas API (e2e)', () => {
 
   it('GET /pets filters by type and returns detail & mine', async () => {
     const lost = await request(app.getHttpServer())
-      .get('/pets?type=LOST')
+      .get('/pets?type=LOST&species=DOG&search=Morelos')
       .expect(200);
     expect(lost.body.some((p: any) => p.id === createdPetId)).toBe(true);
+
+    const catSearch = await request(app.getHttpServer())
+      .get('/pets?species=CAT')
+      .expect(200);
+    expect(catSearch.body.some((p: any) => p.id === createdPetId)).toBe(false);
 
     const adoption = await request(app.getHttpServer())
       .get('/pets?type=ADOPTION')
@@ -204,5 +209,47 @@ describe('Huellas API (e2e)', () => {
     await request(app.getHttpServer())
       .get(`/pets/${createdPetId}`)
       .expect(404);
+  });
+
+  it('PATCH /auth/me, PATCH /auth/password, and DELETE /auth/me manage account lifecycle', async () => {
+    const updatedName = await request(app.getHttpServer())
+      .patch('/auth/me')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({ fullName: 'Camila Vega Actualizada' })
+      .expect(200);
+    expect(updatedName.body.fullName).toBe('Camila Vega Actualizada');
+
+    await request(app.getHttpServer())
+      .patch('/auth/password')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({
+        currentPassword: 'WrongPassword!',
+        newPassword: 'NewPassword456!',
+      })
+      .expect(400);
+
+    await request(app.getHttpServer())
+      .patch('/auth/password')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .send({
+        currentPassword: userB.password,
+        newPassword: 'NewPassword456!',
+      })
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .post('/auth/login')
+      .send({ email: userB.email, password: 'NewPassword456!' })
+      .expect(201);
+
+    await request(app.getHttpServer())
+      .delete('/auth/me')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(200);
+
+    await request(app.getHttpServer())
+      .get('/auth/me')
+      .set('Authorization', `Bearer ${tokenB}`)
+      .expect(401);
   });
 });

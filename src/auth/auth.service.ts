@@ -1,13 +1,18 @@
 import {
+  BadRequestException,
   ConflictException,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma/prisma.service';
+import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { AuthenticatedUser } from './current-user.decorator';
 
 @Injectable()
@@ -17,6 +22,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly cloudinary: CloudinaryService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -89,6 +95,81 @@ export class AuthService {
       ...user,
       petsCount,
     };
+  }
+
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const user = await this.prisma.user.update({
+      where: { id: userId },
+      data: { fullName: dto.fullName },
+      select: {
+        id: true,
+        fullName: true,
+        email: true,
+        phone: true,
+        createdAt: true,
+      },
+    });
+
+    const petsCount = await this.prisma.pet.count({
+      where: { userId: user.id },
+    });
+
+    return {
+      ...user,
+      petsCount,
+    };
+  }
+
+  async changePassword(userId: string, dto: ChangePasswordDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, passwordHash: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException('Usuario no encontrado.');
+    }
+
+    const validCurrent = await bcrypt.compare(
+      dto.currentPassword,
+      user.passwordHash,
+    );
+    if (!validCurrent) {
+      throw new BadRequestException('La contraseña actual es incorrecta.');
+    }
+
+    if (dto.currentPassword === dto.newPassword) {
+      throw new BadRequestException(
+        'La nueva contraseña debe ser diferente a la actual.',
+      );
+    }
+
+    const newHash = await bcrypt.hash(dto.newPassword, this.saltRounds);
+    await this.prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash: newHash },
+    });
+
+    return { updated: true };
+  }
+
+  async deleteAccount(userId: string) {
+    const pets = await this.prisma.pet.findMany({
+      where: { userId },
+      select: { photoPublicId: true },
+    });
+
+    await this.prisma.user.delete({
+      where: { id: userId },
+    });
+
+    if (pets.length > 0) {
+      await Promise.allSettled(
+        pets.map((pet) => this.cloudinary.deleteImage(pet.photoPublicId)),
+      );
+    }
+
+    return { deleted: true };
   }
 
   private signToken(userId: string, email: string): Promise<string> {

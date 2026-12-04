@@ -4,10 +4,11 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { PetType } from '@prisma/client';
+import { Prisma } from '@prisma/client';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePetDto } from './dto/create-pet.dto';
+import { FilterPetsDto } from './dto/filter-pets.dto';
 import { UpdatePetDto } from './dto/update-pet.dto';
 
 const PET_INCLUDE = {
@@ -27,9 +28,31 @@ export class PetsService {
     private readonly cloudinary: CloudinaryService,
   ) {}
 
-  findAll(type?: PetType) {
+  findAll(filters?: FilterPetsDto) {
+    const where: Prisma.PetWhereInput = {};
+
+    if (filters?.type) {
+      where.type = filters.type;
+    }
+
+    if (filters?.species) {
+      where.species = filters.species;
+    }
+
+    if (filters?.search) {
+      where.OR = [
+        { name: { contains: filters.search, mode: 'insensitive' } },
+        { description: { contains: filters.search, mode: 'insensitive' } },
+        {
+          user: {
+            fullName: { contains: filters.search, mode: 'insensitive' },
+          },
+        },
+      ];
+    }
+
     return this.prisma.pet.findMany({
-      where: type ? { type } : undefined,
+      where: Object.keys(where).length > 0 ? where : undefined,
       orderBy: { createdAt: 'desc' },
       include: PET_INCLUDE,
     });
